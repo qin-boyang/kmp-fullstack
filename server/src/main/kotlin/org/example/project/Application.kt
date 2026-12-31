@@ -23,8 +23,8 @@ fun Application.module() {
     PickRepository.initialize()
     install(ContentNegotiation) { json() }
     install(CORS) {
-        allowHost("localhost:8080")
-        allowHost("127.0.0.1:8080")
+        allowHost("localhost", schemes = listOf("http"))
+        allowHost("127.0.0.1", schemes = listOf("http"))
         allowMethod(HttpMethod.Post)
         allowHeader(HttpHeaders.ContentType)
     }
