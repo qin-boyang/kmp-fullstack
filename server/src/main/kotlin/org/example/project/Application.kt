@@ -8,18 +8,26 @@ import io.ktor.server.routing.*
 import io.ktor.server.request.*
 import io.ktor.http.*
 import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.plugins.cors.routing.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 fun main() {
-    embeddedServer(Netty, port = 8080, host = "0.0.0.0", module = Application::module)
+    val port = System.getenv("PORT")?.toIntOrNull() ?: 8081
+    embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::module)
         .start(wait = true)
 }
 
 fun Application.module() {
     PickRepository.initialize()
     install(ContentNegotiation) { json() }
+    install(CORS) {
+        allowHost("localhost:8080")
+        allowHost("127.0.0.1:8080")
+        allowMethod(HttpMethod.Post)
+        allowHeader(HttpHeaders.ContentType)
+    }
     routing {
         get("/") {
             call.respondText("Vision warehouse API · try GET /api/picks", ContentType.Text.Plain)
