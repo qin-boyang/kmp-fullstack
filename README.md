@@ -20,7 +20,25 @@ This is a Kotlin Multiplatform project targeting Android, iOS, Web, Server.
 
 ### Running the apps
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+Use JDK 21 and run the commands from the repository root. The Gradle wrapper downloads the configured Gradle version the first time it runs.
+
+To start the web app locally, run:
+
+```bash
+./gradlew :app:webApp:wasmJsBrowserDevelopmentRun
+```
+
+Gradle starts the development server and opens the app in your browser. If it does not open automatically, use the localhost URL printed in the Gradle output (typically `http://localhost:8080`). Leave this command running while you test; stop it with `Ctrl+C`. The web screen currently uses demo data in shared UI state, so you do not need to start the Ktor server to view or click through it.
+
+To start the Ktor API separately, open another terminal in the repository root and run:
+
+```bash
+./gradlew :server:run
+```
+
+The API listens at `http://localhost:8080`; check the web dev server output for its URL if it chose a different port. Try `http://localhost:8080/api/picks` when the API is running. The web UI is not connected to this endpoint yet.
+
+Other app commands:
 
 - Android app: `./gradlew :app:androidApp:assembleDebug`
 - Server: `./gradlew :server:run`
