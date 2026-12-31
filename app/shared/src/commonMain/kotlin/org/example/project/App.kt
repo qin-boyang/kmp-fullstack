@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -28,7 +29,8 @@ fun App() {
         try {
             tasks = api.getPicks()
             errorMessage = null
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
             errorMessage = "Could not load picks. Is the Ktor server running? ${error.message.orEmpty()}"
         } finally {
             loading = false
@@ -71,7 +73,8 @@ fun App() {
                             try {
                                 tasks = api.getPicks()
                                 errorMessage = null
-                            } catch (error: Exception) {
+                            } catch (error: Throwable) {
+                                if (error is CancellationException) throw error
                                 errorMessage = "Could not load picks. ${error.message.orEmpty()}"
                             } finally {
                                 loading = false
@@ -105,7 +108,8 @@ fun App() {
                                             try {
                                                 val updatedTask = api.completePick(task.id, "Alex")
                                                 tasks = tasks.map { if (it.id == updatedTask.id) updatedTask else it }
-                                            } catch (error: Exception) {
+                                            } catch (error: Throwable) {
+                                                if (error is CancellationException) throw error
                                                 errorMessage = "Could not save pick ${task.id}. ${error.message.orEmpty()}"
                                             } finally {
                                                 busyTaskIds = busyTaskIds - task.id
