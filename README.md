@@ -46,7 +46,7 @@ Install Android Studio with the Android SDK and create or start an emulator. You
 ./gradlew :app:androidApp:installDebug
 ```
 
-Start the Ktor API first with `./gradlew :server:run`; leave it running. Gradle builds the debug APK and installs it on the running emulator or connected device. The app is named **kmp-fullstack** in the launcher. The Android emulator connects to the host API through `10.0.2.2:8081`. To start the app directly from the terminal, run:
+Start the Ktor API first with `./gradlew :server:run`; leave it running. Gradle builds the debug APK and installs it on the running emulator or connected device. The app is named **kmp-fullstack** in the launcher. The Android emulator connects to the host API through `10.0.2.2:8081`. On Android 17 (API 37), allow the app’s **Nearby devices** prompt at first launch so it can connect to the local Ktor server. To start the app directly from the terminal, run:
 
 ```bash
 adb shell am start -n org.example.project/.MainActivity
