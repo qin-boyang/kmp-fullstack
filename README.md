@@ -38,9 +38,19 @@ To start the Ktor API separately, open another terminal in the repository root a
 
 The API listens at `http://localhost:8080`; check the web dev server output for its URL if it chose a different port. Try `http://localhost:8080/api/picks` when the API is running. The web UI is not connected to this endpoint yet.
 
+### Run the Android app
+
+Install Android Studio with the Android SDK and create or start an emulator. You can also connect an Android device with USB debugging enabled. Use JDK 21 for Gradle. From the repository root, install and launch the debug app with:
+
+```bash
+./gradlew :app:androidApp:installDebug
+```
+
+Gradle builds the debug APK and installs it on the running emulator or connected device. Open **Vision Warehouse** from the device app launcher. If more than one device is connected, run `adb devices` and set `ANDROID_SERIAL` to choose one before installing. In Android Studio, you can instead open the project, wait for Gradle sync, select the `androidApp` run configuration, and press **Run**.
+
 Other app commands:
 
-- Android app: `./gradlew :app:androidApp:assembleDebug`
+- Android APK build only: `./gradlew :app:androidApp:assembleDebug`
 - Server: `./gradlew :server:run`
   - The server creates `warehouse.db` in its working directory and seeds three demo pick tasks on first startup.
   - Set `WAREHOUSE_DB` to use a different SQLite database file.
