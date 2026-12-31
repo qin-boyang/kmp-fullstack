@@ -7,14 +7,33 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 @Composable
 fun App() {
-    var tasks by remember { mutableStateOf(DemoPickTasks.tasks) }
+    val api = remember { WarehouseApi() }
+    val scope = rememberCoroutineScope()
+    var tasks by remember { mutableStateOf<List<PickTask>>(emptyList()) }
+    val platformGreeting = remember { getPlatform().greeting }
+    var loading by remember { mutableStateOf(true) }
+    var busyTaskIds by remember { mutableStateOf(emptySet<String>()) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(api) {
+        try {
+            tasks = api.getPicks()
+            errorMessage = null
+        } catch (error: Exception) {
+            errorMessage = "Could not load picks. Is the Ktor server running? ${error.message.orEmpty()}"
+        } finally {
+            loading = false
+        }
+    }
     MaterialTheme {
         Row(Modifier.fillMaxSize().background(Color(0xFFF5F6F8))) {
             Column(Modifier.width(220.dp).fillMaxHeight().background(Color(0xFF17263D)).padding(24.dp)) {
@@ -32,6 +51,8 @@ fun App() {
             Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp)) {
                 Text("Good morning, Alex", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF17263D))
                 Text("Here’s what needs your attention today.", color = Color(0xFF667085))
+                Spacer(Modifier.height(8.dp))
+                Text(platformGreeting, style = MaterialTheme.typography.labelLarge, color = Color(0xFF18865B))
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SummaryCard("OPEN PICKS", tasks.count { it.status == "Ready" }.toString(), Modifier.weight(1f))
@@ -40,9 +61,32 @@ fun App() {
                 }
                 Spacer(Modifier.height(24.dp))
                 Text("Pick queue", style = MaterialTheme.typography.titleLarge, color = Color(0xFF17263D))
-                Text("Work through assigned items and confirm each pick.", color = Color(0xFF667085))
+                Text("Live queue from the Ktor API · confirm a pick to save it to SQLite.", color = Color(0xFF667085))
+                errorMessage?.let { message ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(message, color = Color(0xFFB42318))
+                    TextButton(onClick = {
+                        scope.launch {
+                            loading = true
+                            try {
+                                tasks = api.getPicks()
+                                errorMessage = null
+                            } catch (error: Exception) {
+                                errorMessage = "Could not load picks. ${error.message.orEmpty()}"
+                            } finally {
+                                loading = false
+                            }
+                        }
+                    }) { Text("Retry") }
+                }
                 Spacer(Modifier.height(12.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (loading && tasks.isEmpty()) {
+                        item { Text("Loading picks…", color = Color(0xFF667085)) }
+                    }
+                    if (!loading && tasks.isEmpty() && errorMessage == null) {
+                        item { Text("No pick tasks found.", color = Color(0xFF667085)) }
+                    }
                     items(tasks, key = { it.id }) { task ->
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -52,9 +96,24 @@ fun App() {
                                     Text(task.item, style = MaterialTheme.typography.titleMedium, color = Color(0xFF17263D))
                                     Text("Location ${task.location}     Qty ${task.quantity}", color = Color(0xFF667085))
                                 }
-                                if (task.status == "Ready") Button(onClick = {
-                                    tasks = tasks.map { if (it.id == task.id) it.copy(status = "Picked") else it }
-                                }) { Text("Confirm pick") } else Text("✓ Picked", color = Color(0xFF18865B))
+                                if (task.status == "Ready") Button(
+                                    enabled = task.id !in busyTaskIds,
+                                    onClick = {
+                                        busyTaskIds = busyTaskIds + task.id
+                                        errorMessage = null
+                                        scope.launch {
+                                            try {
+                                                val updatedTask = api.completePick(task.id, "Alex")
+                                                tasks = tasks.map { if (it.id == updatedTask.id) updatedTask else it }
+                                            } catch (error: Exception) {
+                                                errorMessage = "Could not save pick ${task.id}. ${error.message.orEmpty()}"
+                                            } finally {
+                                                busyTaskIds = busyTaskIds - task.id
+                                            }
+                                        }
+                                    },
+                                ) { Text(if (task.id in busyTaskIds) "Saving…" else "Confirm pick") }
+                                else Text("✓ Picked", color = Color(0xFF18865B))
                             }
                         }
                     }
