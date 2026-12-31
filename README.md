@@ -36,7 +36,7 @@ The UI fetches the pick queue from Ktor and saves confirmations to SQLite. Start
 ./gradlew :server:run
 ```
 
-The API listens at `http://localhost:8081` by default (`PORT` can override it). Try `http://localhost:8081/api/picks` to inspect the response. Start both commands to use the connected UI; the API creates `warehouse.db` and seeds three tasks on first startup.
+The API listens at `http://localhost:8081` by default (`PORT` can override it). Open `http://localhost:8081/` for a simple health check; it should respond with `Vision warehouse API · try GET /api/picks`. Open `http://localhost:8081/api/picks` to verify the API is returning the seeded pick tasks as JSON. Start both commands to use the connected UI; the API creates `warehouse.db` and seeds three tasks on first startup.
 
 ### Run the Android app
 
