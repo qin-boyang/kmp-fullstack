@@ -46,7 +46,13 @@ Install Android Studio with the Android SDK and create or start an emulator. You
 ./gradlew :app:androidApp:installDebug
 ```
 
-Gradle builds the debug APK and installs it on the running emulator or connected device. Open **Vision Warehouse** from the device app launcher. If more than one device is connected, run `adb devices` and set `ANDROID_SERIAL` to choose one before installing. In Android Studio, you can instead open the project, wait for Gradle sync, select the `androidApp` run configuration, and press **Run**.
+Gradle builds the debug APK and installs it on the running emulator or connected device. The app is named **kmp-fullstack** in the launcher. To start it directly from the terminal, run:
+
+```bash
+adb shell am start -n org.example.project/.MainActivity
+```
+
+If more than one device is connected, run `adb devices` and set `ANDROID_SERIAL` to choose one before installing or launching. In Android Studio, you can instead open the project, wait for Gradle sync, select the `androidApp` run configuration, and press **Run**.
 
 Other app commands:
 
