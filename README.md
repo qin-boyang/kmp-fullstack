@@ -1,42 +1,34 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Server.
+This is a Kotlin Multiplatform POC with Android and iOS Compose clients, shared domain/API contract types, and a Ktor server. The Ktor server also renders a responsive Kotlin HTML page for browser use.
 
-* [/app/iosApp](./app/iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+* [/app/androidApp](./app/androidApp) and [/app/iosApp](./app/iosApp/iosApp) contain the native app entry points.
 
-* [/app/shared](./app/shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./app/shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./app/shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./app/shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+* [/app/shared](./app/shared/src) holds the Compose UI and API client shared by the native apps. Platform-specific HTTP clients and API base URLs live in `androidMain` and `iosMain`.
 
-* [/core](./core/src) is for the code that will be shared between all targets in the project.
-  The most important subfolder is [commonMain](./core/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
+* [/app/webApp](./app/webApp) remains as a separate Kotlin/Wasm web client POC.
 
-* [/server](./server/src/main/kotlin) is for the Ktor server application.
+* [/core](./core/src) contains shared domain models and API contract types.
+
+* [/server](./server/src/main/kotlin) contains Ktor routes, the Kotlin HTML page, Exposed persistence, and the SQLite database.
 
 ### Running the apps
 
 Use JDK 21 and run the commands from the repository root. The Gradle wrapper downloads the configured Gradle version the first time it runs.
 
-To start the web app locally, run:
-
-```bash
-./gradlew :app:webApp:wasmJsBrowserDevelopmentRun
-```
-
-Gradle starts the web development server and opens the app in your browser. If it does not open automatically, use the localhost URL printed in the Gradle output (typically `http://localhost:8080`). Leave this command running while you test; stop it with `Ctrl+C`.
-
-The UI fetches the pick queue from Ktor and saves confirmations to SQLite. Start the API in another terminal from the repository root:
+To start the Ktor server and its browser UI together, run:
 
 ```bash
 ./gradlew :server:run
 ```
 
-The API listens at `http://localhost:8081` by default (`PORT` can override it). Open `http://localhost:8081/` for a simple health check; it should respond with `Vision warehouse API · try GET /api/picks`. Open `http://localhost:8081/api/picks` to verify the API is returning the seeded pick tasks as JSON. Start both commands to use the connected UI; the API creates `warehouse.db` and seeds three tasks on first startup.
+Open `http://localhost:8081/` for the responsive HTML pick queue. Confirming a pick submits a form to Ktor and updates SQLite. The API listens on port `8081` by default (`PORT` can override it). Use `http://localhost:8081/health` for a health check and `http://localhost:8081/api/picks` to view the JSON API. The tracked database is `server/warehouse.db`; a fresh database is seeded with three demo tasks on first startup.
+
+The original WebAssembly client is still available separately. Start the server above, then run this in another terminal:
+
+```bash
+./gradlew :app:webApp:wasmJsBrowserDevelopmentRun
+```
+
+Use the localhost URL printed by Gradle (typically `http://localhost:8080`).
 
 ### Run the Android app
 
@@ -58,12 +50,9 @@ Other app commands:
 
 - Android APK build only: `./gradlew :app:androidApp:assembleDebug`
 - Server: `./gradlew :server:run`
-  - The server creates `warehouse.db` in its working directory and seeds three demo pick tasks on first startup.
+  - The server uses the tracked `server/warehouse.db` file and seeds three demo tasks if the table is empty.
   - Set `WAREHOUSE_DB` to use a different SQLite database file.
   - `GET /api/picks` reads persisted tasks; `POST /api/picks/{id}/complete` accepts `{"associate":"Alex"}` and marks a task picked.
-- Web app:
-  - Wasm target (faster, modern browsers): `./gradlew :app:webApp:wasmJsBrowserDevelopmentRun`
-  - JS target (slower, supports older browsers): `./gradlew :app:webApp:jsBrowserDevelopmentRun`
 - iOS app: open the [/app/iosApp](./app/iosApp) directory in Xcode and run it from there.
 
 ### Running tests

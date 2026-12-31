@@ -7,6 +7,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.request.*
 import io.ktor.http.*
+import io.ktor.server.html.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.serialization.kotlinx.json.*
@@ -30,10 +31,20 @@ fun Application.module() {
     }
     routing {
         get("/") {
-            call.respondText("Vision warehouse API · try GET /api/picks", ContentType.Text.Plain)
+            call.respondHtml {
+                warehousePage(PickRepository.all())
+            }
+        }
+        get("/health") {
+            call.respondText("Vision warehouse API is healthy", ContentType.Text.Plain)
         }
         get("/api/picks") {
             call.respondText(Json.encodeToString(PickTasksResponse(PickRepository.all())), ContentType.Application.Json)
+        }
+        post("/picks/{id}/complete") {
+            val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
+            PickRepository.complete(id) ?: return@post call.respond(HttpStatusCode.NotFound)
+            call.respondRedirect("/")
         }
         post("/api/picks/{id}/complete") {
             val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)

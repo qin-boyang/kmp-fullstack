@@ -14,6 +14,7 @@ dependencies {
     implementation(libs.logback)
     implementation(libs.ktor.serverCore)
     implementation(libs.ktor.serverNetty)
+    implementation(libs.ktor.server.html.builder)
     implementation(libs.ktor.serverContentNegotiation)
     implementation(libs.ktor.serializationJson)
     implementation(libs.ktor.server.cors)
