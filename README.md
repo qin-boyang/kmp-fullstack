@@ -28,15 +28,15 @@ To start the web app locally, run:
 ./gradlew :app:webApp:wasmJsBrowserDevelopmentRun
 ```
 
-Gradle starts the development server and opens the app in your browser. If it does not open automatically, use the localhost URL printed in the Gradle output (typically `http://localhost:8080`). Leave this command running while you test; stop it with `Ctrl+C`. The web screen currently uses demo data in shared UI state, so you do not need to start the Ktor server to view or click through it.
+Gradle starts the web development server and opens the app in your browser. If it does not open automatically, use the localhost URL printed in the Gradle output (typically `http://localhost:8080`). Leave this command running while you test; stop it with `Ctrl+C`.
 
-To start the Ktor API separately, open another terminal in the repository root and run:
+The UI fetches the pick queue from Ktor and saves confirmations to SQLite. Start the API in another terminal from the repository root:
 
 ```bash
 ./gradlew :server:run
 ```
 
-The API listens at `http://localhost:8080`; check the web dev server output for its URL if it chose a different port. Try `http://localhost:8080/api/picks` when the API is running. The web UI is not connected to this endpoint yet.
+The API listens at `http://localhost:8081` by default (`PORT` can override it). Try `http://localhost:8081/api/picks` to inspect the response. Start both commands to use the connected UI; the API creates `warehouse.db` and seeds three tasks on first startup.
 
 ### Run the Android app
 
@@ -46,7 +46,7 @@ Install Android Studio with the Android SDK and create or start an emulator. You
 ./gradlew :app:androidApp:installDebug
 ```
 
-Gradle builds the debug APK and installs it on the running emulator or connected device. The app is named **kmp-fullstack** in the launcher. To start it directly from the terminal, run:
+Start the Ktor API first with `./gradlew :server:run`; leave it running. Gradle builds the debug APK and installs it on the running emulator or connected device. The app is named **kmp-fullstack** in the launcher. The Android emulator connects to the host API through `10.0.2.2:8081`. To start the app directly from the terminal, run:
 
 ```bash
 adb shell am start -n org.example.project/.MainActivity
