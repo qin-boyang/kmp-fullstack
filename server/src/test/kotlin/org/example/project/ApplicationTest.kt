@@ -15,7 +15,7 @@ class ApplicationTest {
         }
         val response = client.get("/")
         assertEquals(HttpStatusCode.OK, response.status)
-        assertContains(response.bodyAsText(), "<title>Staples Vision · Warehouse</title>")
+        assertContains(response.bodyAsText(), "<title>OTTO Cap Vision · Warehouse</title>")
         assertContains(response.bodyAsText(), "Pick queue")
 
         val healthResponse = client.get("/health")

@@ -10,7 +10,7 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
             name = "viewport"
             content = "width=device-width, initial-scale=1"
         }
-        title { +"Staples Vision · Warehouse" }
+        title { +"OTTO Cap Vision · Warehouse" }
         style {
             unsafe {
                 +"""
@@ -28,7 +28,8 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                     .brand { font-size: 22px; font-weight: 750; letter-spacing: .04em; }
                     .brand-subtitle { margin: 5px 0 42px; color: #b9c6d8; font-size: 11px; letter-spacing: .12em; }
                     .nav-label { margin: 0 0 12px; color: #94a6bf; font-size: 11px; font-weight: 700; letter-spacing: .1em; }
-                    .nav-item { padding: 11px 12px; border-radius: 9px; color: #d7deea; }
+                    .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+                    .nav-item { display: flex; align-items: center; width: 100%; padding: 11px 12px; border-radius: 9px; color: #d7deea; white-space: nowrap; }
                     .nav-item.active { background: #2a3d59; color: #fff; font-weight: 650; }
                     .sidebar-note { margin-top: auto; color: #a9b7ca; font-size: 12px; line-height: 1.5; }
                     .main { width: min(100%, 1440px); margin: 0 auto; padding: 42px clamp(22px, 5vw, 72px); }
@@ -76,7 +77,7 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
         div("shell") {
             aside("sidebar") {
                 div {
-                    div("brand") { +"STAPLES" }
+                    div("brand") { +"OTTO Cap" }
                     p("brand-subtitle") { +"VISION  /  WAREHOUSE" }
                     nav("sidebar-nav") {
                         p("nav-label") { +"OPERATIONS" }

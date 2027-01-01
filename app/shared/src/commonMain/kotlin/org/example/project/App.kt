@@ -42,14 +42,17 @@ fun App() {
     MaterialTheme {
         Row(Modifier.fillMaxSize().background(Color(0xFFF5F6F8))) {
             Column(Modifier.width(220.dp).fillMaxHeight().background(Color(0xFF17263D)).padding(24.dp)) {
-                Text("STAPLES", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text("OTTO Cap", color = Color.White, style = MaterialTheme.typography.titleLarge)
                 Text("VISION  /  WAREHOUSE", color = Color(0xFFB9C6D8), style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.height(42.dp))
                 Text("OPERATIONS", color = Color(0xFF94A6BF), style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(18.dp))
-                TextButton(onClick = { showingReceiving = false }) { Text("▣  Picking", color = if (!showingReceiving) Color.White else Color(0xFFB9C6D8)) }
-                Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { showingReceiving = true }) { Text("□  Receiving", color = if (showingReceiving) Color.White else Color(0xFFB9C6D8)) }
+                TextButton(onClick = { showingReceiving = false }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text("▣  Picking", modifier = Modifier.fillMaxWidth(), color = if (!showingReceiving) Color.White else Color(0xFFB9C6D8))
+                }
+                TextButton(onClick = { showingReceiving = true }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text("□  Receiving", modifier = Modifier.fillMaxWidth(), color = if (showingReceiving) Color.White else Color(0xFFB9C6D8))
+                }
                 Spacer(Modifier.height(12.dp))
                 Text("□  Inventory", color = Color(0xFFB9C6D8))
             }
