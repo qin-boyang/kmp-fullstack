@@ -32,7 +32,7 @@ fun Application.module() {
     routing {
         get("/") {
             call.respondHtml {
-                warehousePage(PickRepository.all())
+                warehousePage(PickRepository.all(), PickRepository.allReceivings())
             }
         }
         get("/health") {
@@ -40,6 +40,9 @@ fun Application.module() {
         }
         get("/api/picks") {
             call.respondText(Json.encodeToString(PickTasksResponse(PickRepository.all())), ContentType.Application.Json)
+        }
+        get("/api/receivings") {
+            call.respondText(Json.encodeToString(ReceiveTasksResponse(PickRepository.allReceivings())), ContentType.Application.Json)
         }
         post("/picks/{id}/complete") {
             val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
@@ -50,6 +53,17 @@ fun Application.module() {
             val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
             call.receive<CompletePickRequest>() // associate is part of the shared API contract; audit storage can follow later.
             val task = PickRepository.complete(id) ?: return@post call.respond(HttpStatusCode.NotFound)
+            call.respondText(Json.encodeToString(task), ContentType.Application.Json)
+        }
+        post("/receivings/{id}/complete") {
+            val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
+            PickRepository.completeReceiving(id) ?: return@post call.respond(HttpStatusCode.NotFound)
+            call.respondRedirect("/")
+        }
+        post("/api/receivings/{id}/complete") {
+            val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
+            call.receive<CompletePickRequest>()
+            val task = PickRepository.completeReceiving(id) ?: return@post call.respond(HttpStatusCode.NotFound)
             call.respondText(Json.encodeToString(task), ContentType.Application.Json)
         }
     }

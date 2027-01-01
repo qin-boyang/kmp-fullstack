@@ -2,7 +2,7 @@ package org.example.project
 
 import kotlinx.html.*
 
-internal fun HTML.warehousePage(tasks: List<PickTask>) {
+internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveTask>) {
     attributes["lang"] = "en"
     head {
         meta { charset = "utf-8" }
@@ -81,6 +81,7 @@ internal fun HTML.warehousePage(tasks: List<PickTask>) {
                     nav("sidebar-nav") {
                         p("nav-label") { +"OPERATIONS" }
                         a(href = "#pick-queue", classes = "nav-item active") { +"▣  Picking" }
+                        a(href = "#receiving-queue", classes = "nav-item") { +"□  Receiving" }
                     }
                 }
                 p("sidebar-note") { +"Warehouse operations · Reno DC 04" }
@@ -102,6 +103,7 @@ internal fun HTML.warehousePage(tasks: List<PickTask>) {
                     metricCard("WAREHOUSE", "Reno · DC 04", "warehouse")
                 }
                 section {
+                    attributes["id"] = "pick-queue"
                     div("queue-heading") {
                         div {
                             h2 { +"Pick queue" }
@@ -116,8 +118,37 @@ internal fun HTML.warehousePage(tasks: List<PickTask>) {
                         }
                     }
                 }
+                section {
+                    attributes["id"] = "receiving-queue"
+                    div("queue-heading") {
+                        div {
+                            h2 { +"Receiving queue" }
+                            p("queue-caption") { +"Confirm deliveries as they arrive." }
+                        }
+                    }
+                    if (receivings.isEmpty()) div("empty-state") { +"No receiving tasks found." }
+                    else div("task-list") { receivings.forEach { receivingCard(it) } }
+                }
             }
         }
+    }
+}
+
+private fun FlowContent.receivingCard(task: ReceiveTask) {
+    article("task-card") {
+        div {
+            p("task-id") { +"${task.id}  ·  ${task.shipment}" }
+            h2("task-name") { +task.item }
+            div("task-detail") {
+                span { +"Putaway location "; strong { +task.location } }
+                span { +"Expected quantity "; strong { +task.quantity.toString() } }
+            }
+        }
+        if (task.status == "Expected") {
+            form(action = "/receivings/${task.id}/complete", method = FormMethod.post) {
+                button(type = ButtonType.submit, classes = "confirm-button") { +"Confirm receipt" }
+            }
+        } else span("picked-pill") { +"✓ Received" }
     }
 }
 

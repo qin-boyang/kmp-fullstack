@@ -23,4 +23,16 @@ class WarehouseApi(
             setBody(CompletePickRequest(associate))
         }
         .body()
+
+    suspend fun getReceivings(): List<ReceiveTask> = client
+        .get("$baseUrl/api/receivings")
+        .body<ReceiveTasksResponse>()
+        .tasks
+
+    suspend fun completeReceiving(id: String, associate: String): ReceiveTask = client
+        .post("$baseUrl/api/receivings/$id/complete") {
+            contentType(ContentType.Application.Json)
+            setBody(CompletePickRequest(associate))
+        }
+        .body()
 }

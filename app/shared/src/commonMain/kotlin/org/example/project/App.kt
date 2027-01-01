@@ -20,6 +20,8 @@ fun App() {
     val api = remember { WarehouseApi() }
     val scope = rememberCoroutineScope()
     var tasks by remember { mutableStateOf<List<PickTask>>(emptyList()) }
+    var receivings by remember { mutableStateOf<List<ReceiveTask>>(emptyList()) }
+    var showingReceiving by remember { mutableStateOf(false) }
     val platformGreeting = remember { getPlatform().greeting }
     var loading by remember { mutableStateOf(true) }
     var busyTaskIds by remember { mutableStateOf(emptySet<String>()) }
@@ -28,6 +30,7 @@ fun App() {
     LaunchedEffect(api) {
         try {
             tasks = api.getPicks()
+            receivings = api.getReceivings()
             errorMessage = null
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
@@ -44,9 +47,9 @@ fun App() {
                 Spacer(Modifier.height(42.dp))
                 Text("OPERATIONS", color = Color(0xFF94A6BF), style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(18.dp))
-                Text("▣  Picking", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { showingReceiving = false }) { Text("▣  Picking", color = if (!showingReceiving) Color.White else Color(0xFFB9C6D8)) }
                 Spacer(Modifier.height(12.dp))
-                Text("□  Receiving", color = Color(0xFFB9C6D8))
+                TextButton(onClick = { showingReceiving = true }) { Text("□  Receiving", color = if (showingReceiving) Color.White else Color(0xFFB9C6D8)) }
                 Spacer(Modifier.height(12.dp))
                 Text("□  Inventory", color = Color(0xFFB9C6D8))
             }
@@ -57,13 +60,13 @@ fun App() {
                 Text(platformGreeting, style = MaterialTheme.typography.labelLarge, color = Color(0xFF18865B))
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryCard("OPEN PICKS", tasks.count { it.status == "Ready" }.toString(), Modifier.weight(1f))
-                    SummaryCard("COMPLETED", tasks.count { it.status == "Picked" }.toString(), Modifier.weight(1f))
+                    SummaryCard(if (showingReceiving) "EXPECTED" else "OPEN PICKS", if (showingReceiving) receivings.count { it.status == "Expected" }.toString() else tasks.count { it.status == "Ready" }.toString(), Modifier.weight(1f))
+                    SummaryCard("COMPLETED", if (showingReceiving) receivings.count { it.status == "Received" }.toString() else tasks.count { it.status == "Picked" }.toString(), Modifier.weight(1f))
                     SummaryCard("WAREHOUSE", "Reno · DC 04", Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(24.dp))
-                Text("Pick queue", style = MaterialTheme.typography.titleLarge, color = Color(0xFF17263D))
-                Text("Live queue from the Ktor API · confirm a pick to save it to SQLite.", color = Color(0xFF667085))
+                Text(if (showingReceiving) "Receiving queue" else "Pick queue", style = MaterialTheme.typography.titleLarge, color = Color(0xFF17263D))
+                Text(if (showingReceiving) "Live queue from the Ktor API · confirm a receipt to save it to SQLite." else "Live queue from the Ktor API · confirm a pick to save it to SQLite.", color = Color(0xFF667085))
                 errorMessage?.let { message ->
                     Spacer(Modifier.height(8.dp))
                     Text(message, color = Color(0xFFB42318))
@@ -72,6 +75,7 @@ fun App() {
                             loading = true
                             try {
                                 tasks = api.getPicks()
+                                receivings = api.getReceivings()
                                 errorMessage = null
                             } catch (error: Throwable) {
                                 if (error is CancellationException) throw error
@@ -83,41 +87,48 @@ fun App() {
                     }) { Text("Retry") }
                 }
                 Spacer(Modifier.height(12.dp))
+                val visibleTasks = if (showingReceiving) receivings.map { WarehouseTaskRow(it.id, it.shipment, it.item, it.location, it.quantity, it.status, true) } else tasks.map { WarehouseTaskRow(it.id, it.order, it.item, it.location, it.quantity, it.status, false) }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (loading && tasks.isEmpty()) {
-                        item { Text("Loading picks…", color = Color(0xFF667085)) }
+                    if (loading && visibleTasks.isEmpty()) {
+                        item { Text(if (showingReceiving) "Loading receiving tasks…" else "Loading picks…", color = Color(0xFF667085)) }
                     }
-                    if (!loading && tasks.isEmpty() && errorMessage == null) {
-                        item { Text("No pick tasks found.", color = Color(0xFF667085)) }
+                    if (!loading && visibleTasks.isEmpty() && errorMessage == null) {
+                        item { Text(if (showingReceiving) "No receiving tasks found." else "No pick tasks found.", color = Color(0xFF667085)) }
                     }
-                    items(tasks, key = { it.id }) { task ->
+                    items(visibleTasks, key = { it.id }) { task ->
                         Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(task.id + "  ·  " + task.order, style = MaterialTheme.typography.labelLarge, color = Color(0xFF667085))
+                                    Text(task.id + "  ·  " + task.reference, style = MaterialTheme.typography.labelLarge, color = Color(0xFF667085))
                                     Spacer(Modifier.height(4.dp))
                                     Text(task.item, style = MaterialTheme.typography.titleMedium, color = Color(0xFF17263D))
                                     Text("Location ${task.location}     Qty ${task.quantity}", color = Color(0xFF667085))
                                 }
-                                if (task.status == "Ready") Button(
+                                val ready = if (task.receiving) task.status == "Expected" else task.status == "Ready"
+                                if (ready) Button(
                                     enabled = task.id !in busyTaskIds,
                                     onClick = {
                                         busyTaskIds = busyTaskIds + task.id
                                         errorMessage = null
                                         scope.launch {
                                             try {
-                                                val updatedTask = api.completePick(task.id, "Alex")
-                                                tasks = tasks.map { if (it.id == updatedTask.id) updatedTask else it }
+                                                if (!task.receiving) {
+                                                    val updatedTask = api.completePick(task.id, "Alex")
+                                                    tasks = tasks.map { if (it.id == updatedTask.id) updatedTask else it }
+                                                } else {
+                                                    val updatedTask = api.completeReceiving(task.id, "Alex")
+                                                    receivings = receivings.map { if (it.id == updatedTask.id) updatedTask else it }
+                                                }
                                             } catch (error: Throwable) {
                                                 if (error is CancellationException) throw error
-                                                errorMessage = "Could not save pick ${task.id}. ${error.message.orEmpty()}"
+                                                errorMessage = "Could not save ${if (task.receiving) "receipt" else "pick"} ${task.id}. ${error.message.orEmpty()}"
                                             } finally {
                                                 busyTaskIds = busyTaskIds - task.id
                                             }
                                         }
                                     },
-                                ) { Text(if (task.id in busyTaskIds) "Saving…" else "Confirm pick") }
-                                else Text("✓ Picked", color = Color(0xFF18865B))
+                                ) { Text(if (task.id in busyTaskIds) "Saving…" else if (task.receiving) "Confirm receipt" else "Confirm pick") }
+                                else Text(if (task.receiving) "✓ Received" else "✓ Picked", color = Color(0xFF18865B))
                             }
                         }
                     }
@@ -126,6 +137,8 @@ fun App() {
         }
     }
 }
+
+private data class WarehouseTaskRow(val id: String, val reference: String, val item: String, val location: String, val quantity: Int, val status: String, val receiving: Boolean)
 
 @Composable
 private fun SummaryCard(label: String, value: String, modifier: Modifier = Modifier) {
