@@ -35,4 +35,9 @@ class WarehouseApi(
             setBody(CompletePickRequest(associate))
         }
         .body()
+
+    suspend fun getInventory(): List<InventoryItem> = client
+        .get("$baseUrl/api/inventory")
+        .body<InventoryResponse>()
+        .items
 }

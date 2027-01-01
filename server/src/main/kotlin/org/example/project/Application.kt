@@ -32,7 +32,7 @@ fun Application.module() {
     routing {
         get("/") {
             call.respondHtml {
-                warehousePage(PickRepository.all(), PickRepository.allReceivings())
+                warehousePage(PickRepository.all(), PickRepository.allReceivings(), PickRepository.allInventory())
             }
         }
         get("/health") {
@@ -43,6 +43,9 @@ fun Application.module() {
         }
         get("/api/receivings") {
             call.respondText(Json.encodeToString(ReceiveTasksResponse(PickRepository.allReceivings())), ContentType.Application.Json)
+        }
+        get("/api/inventory") {
+            call.respondText(Json.encodeToString(InventoryResponse(PickRepository.allInventory())), ContentType.Application.Json)
         }
         post("/picks/{id}/complete") {
             val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
