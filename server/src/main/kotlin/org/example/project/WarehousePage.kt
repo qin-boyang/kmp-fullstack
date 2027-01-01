@@ -2,7 +2,7 @@ package org.example.project
 
 import kotlinx.html.*
 
-internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveTask>) {
+internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveTask>, inventory: List<InventoryItem>) {
     attributes["lang"] = "en"
     head {
         meta { charset = "utf-8" }
@@ -31,6 +31,8 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                     .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
                     .nav-item { display: flex; align-items: center; width: 100%; padding: 11px 12px; border-radius: 9px; color: #d7deea; white-space: nowrap; }
                     .nav-item.active { background: #2a3d59; color: #fff; font-weight: 650; }
+                    .workspace-panel { display: none; }
+                    .workspace-panel.selected { display: block; }
                     .sidebar-note { margin-top: auto; color: #a9b7ca; font-size: 12px; line-height: 1.5; }
                     .main { width: min(100%, 1440px); margin: 0 auto; padding: 42px clamp(22px, 5vw, 72px); }
                     .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
@@ -54,11 +56,15 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                     .confirm-button { min-height: 42px; padding: 0 17px; border: 0; border-radius: 9px; background: #556aa1; color: #fff; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
                     .confirm-button:hover { background: #425786; }
                     .picked-pill { padding: 8px 12px; border-radius: 999px; background: #effaf4; color: #157347; font-size: 13px; font-weight: 650; }
+                    .low-stock-pill { padding: 8px 12px; border-radius: 999px; background: #fff1f0; color: #b42318; font-size: 13px; font-weight: 650; }
                     .empty-state { padding: 24px; border: 1px dashed #cfd5df; border-radius: 14px; color: #667085; background: #fff; }
                     @media (max-width: 720px) {
                         .shell { grid-template-columns: 1fr; }
-                        .sidebar { flex-direction: row; align-items: center; justify-content: space-between; padding: 15px 18px; }
-                        .brand-subtitle, .sidebar-nav, .sidebar-note { display: none; }
+                        .sidebar { flex-direction: column; align-items: stretch; gap: 12px; padding: 15px 18px; }
+                        .brand-subtitle, .sidebar-note { display: none; }
+                        .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+                        .nav-label { display: none; }
+                        .nav-item { flex: 1; justify-content: center; width: auto; padding: 10px 8px; }
                         .main { padding: 25px 17px; }
                         .page-heading { display: block; }
                         .server-pill { display: inline-block; margin-top: 16px; }
@@ -81,8 +87,18 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                     p("brand-subtitle") { +"VISION  /  WAREHOUSE" }
                     nav("sidebar-nav") {
                         p("nav-label") { +"OPERATIONS" }
-                        a(href = "#pick-queue", classes = "nav-item active") { +"▣  Picking" }
-                        a(href = "#receiving-queue", classes = "nav-item") { +"□  Receiving" }
+                        a(href = "#pick-queue", classes = "nav-item active") {
+                            attributes["data-tab"] = "pick-queue"
+                            +"▣  Picking"
+                        }
+                        a(href = "#receiving-queue", classes = "nav-item") {
+                            attributes["data-tab"] = "receiving-queue"
+                            +"□  Receiving"
+                        }
+                        a(href = "#inventory", classes = "nav-item") {
+                            attributes["data-tab"] = "inventory"
+                            +"▤  Inventory"
+                        }
                     }
                 }
                 p("sidebar-note") { +"Warehouse operations · Reno DC 04" }
@@ -103,7 +119,7 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                     metricCard("COMPLETED", tasks.count { it.status == "Picked" }.toString())
                     metricCard("WAREHOUSE", "Reno · DC 04", "warehouse")
                 }
-                section {
+                section("workspace-panel selected") {
                     attributes["id"] = "pick-queue"
                     div("queue-heading") {
                         div {
@@ -119,7 +135,7 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                         }
                     }
                 }
-                section {
+                section("workspace-panel") {
                     attributes["id"] = "receiving-queue"
                     div("queue-heading") {
                         div {
@@ -130,8 +146,56 @@ internal fun HTML.warehousePage(tasks: List<PickTask>, receivings: List<ReceiveT
                     if (receivings.isEmpty()) div("empty-state") { +"No receiving tasks found." }
                     else div("task-list") { receivings.forEach { receivingCard(it) } }
                 }
+                section("workspace-panel") {
+                    attributes["id"] = "inventory"
+                    div("queue-heading") {
+                        div {
+                            h2 { +"Inventory" }
+                            p("queue-caption") { +"On-hand stock by SKU and warehouse location." }
+                        }
+                    }
+                    if (inventory.isEmpty()) div("empty-state") { +"No inventory found." }
+                    else div("task-list") { inventory.forEach { inventoryCard(it) } }
+                }
             }
         }
+        script {
+            unsafe {
+                +"""
+                    (() => {
+                      const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+                      const panels = Array.from(document.querySelectorAll('.workspace-panel'));
+                      const selectTab = (id) => {
+                        if (!panels.some((panel) => panel.id === id)) return;
+                        panels.forEach((panel) => panel.classList.toggle('selected', panel.id === id));
+                        tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === id));
+                        if (window.location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+                      };
+                      tabs.forEach((tab) => tab.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        selectTab(tab.dataset.tab);
+                      }));
+                      selectTab(window.location.hash.slice(1) || 'pick-queue');
+                    })();
+                """.trimIndent()
+            }
+        }
+    }
+}
+
+private fun FlowContent.inventoryCard(item: InventoryItem) {
+    article("task-card") {
+        div {
+            p("task-id") { +"${item.id}  ·  ${item.sku}" }
+            h2("task-name") { +item.item }
+            div("task-detail") {
+                span { +"Location "; strong { +item.location } }
+                span { +"On hand "; strong { +item.onHand.toString() } }
+                span { +"Reorder point "; strong { +item.reorderPoint.toString() } }
+            }
+        }
+        if (item.onHand <= item.reorderPoint) span("low-stock-pill") { +"Low stock" }
+        else span("picked-pill") { +"In stock" }
     }
 }
 
